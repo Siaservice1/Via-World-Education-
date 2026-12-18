@@ -32,6 +32,11 @@ jobs:
       - name: Découper le .wasm si trop gros pour Cloudflare
         run: bash tools/split_wasm.sh
 
+      - name: Installer Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
       - name: Déployer
         uses: cloudflare/wrangler-action@v3
         with:
