@@ -11,6 +11,8 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     container:
       image: barichello/godot-ci:4.3
     steps:
@@ -18,19 +20,26 @@ jobs:
 
       - name: Installer les modèles d'export Godot
         run: |
-          mkdir -v -p ~/.local/share/godot/export_templates/
-          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          template_dir="$HOME/.local/share/godot/export_templates"
+          template_path="$template_dir/${GODOT_VERSION}.stable"
+          mkdir -p "$template_dir"
+          if [ ! -d "$template_path" ]; then
+            cp -a "/root/.local/share/godot/export_templates/${GODOT_VERSION}.stable" "$template_dir/"
+          fi
 
       - name: Exporter en Web
         run: |
           mkdir -p build
-          godot --headless --import || true
-          godot --headless --import || true
-          godot --headless --export-release "Web" build/index.html
+          godot --headless --path . --import
+          godot --headless --path . --export-release "Web" build/index.html
           ls -la build
 
       - name: Découper le .wasm si trop gros pour Cloudflare
         run: bash tools/split_wasm.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
       - name: Déployer
         uses: cloudflare/wrangler-action@v3
