@@ -1,0 +1,37 @@
+name: Deploy VIA WORLD sur Cloudflare
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer les modèles d'export Godot
+        run: |
+          mkdir -v -p ~/.local/share/godot/export_templates/
+          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+
+      - name: Exporter en Web
+        run: |
+          mkdir -p build
+          godot --headless --import || true
+          godot --headless --import || true
+          godot --headless --export-release "Web" build/index.html
+          ls -la build
+
+      - name: Découper le .wasm si trop gros pour Cloudflare
+        run: bash tools/split_wasm.sh
+
+      - name: Déployer
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
